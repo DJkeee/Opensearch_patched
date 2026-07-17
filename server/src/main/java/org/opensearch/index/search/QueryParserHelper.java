@@ -39,6 +39,8 @@ import org.opensearch.index.mapper.MappedFieldType;
 import org.opensearch.index.query.QueryShardContext;
 import org.opensearch.index.query.QueryShardException;
 import org.opensearch.search.SearchService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.util.Collection;
 import java.util.HashMap;
@@ -52,6 +54,16 @@ import java.util.Set;
  * @opensearch.internal
  */
 public final class QueryParserHelper {
+    private static final Logger logger = LogManager.getLogger(QueryParserHelper.class);
+
+    private static SearchService searchService;
+
+    public static void setSearchService(SearchService service) {
+        if (searchService != null) {
+            return; // already initialized
+        }
+        searchService = service;
+    }
     private QueryParserHelper() {}
 
     /**
@@ -181,6 +193,19 @@ public final class QueryParserHelper {
 
     static void checkForTooManyFields(int numberOfFields, QueryShardContext context, @Nullable String inputPattern) {
         int limit = SearchService.INDICES_MAX_CLAUSE_COUNT_SETTING.get(context.getIndexSettings().getSettings());
+        int limitFromIndexSettings = SearchService.INDICES_MAX_CLAUSE_COUNT_SETTING
+            .get(context.getIndexSettings().getSettings());
+
+        int limitFromScopedSettings = searchService.getFieldExpansionLimit();
+
+        logger.warn("MY FIX WORKS -> fields: {}, indexLimit: {}, scopedLimit: {}",
+            numberOfFields,
+            limitFromIndexSettings,
+            limitFromScopedSettings
+        );
+
+        // Используем правильный лимит
+        int limit = limitFromScopedSettings;
         if (numberOfFields > limit) {
             StringBuilder errorMsg = new StringBuilder("field expansion ");
             if (inputPattern != null) {
