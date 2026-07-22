@@ -205,7 +205,7 @@ public final class QueryParserHelper {
         );
 
         // Используем правильный лимит
-        int limit = limitFromScopedSettings;
+        limit = limitFromScopedSettings;
         if (numberOfFields > limit) {
             StringBuilder errorMsg = new StringBuilder("field expansion ");
             if (inputPattern != null) {
